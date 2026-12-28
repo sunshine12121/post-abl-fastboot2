@@ -164,6 +164,7 @@
 	gQcomTokenSpaceGuid.PcdPablNoAvbSupported
 	gQcomTokenSpaceGuid.PcdPablSuperRequiredPartitions
 	gQcomTokenSpaceGuid.PcdPablDeclinedRestoreTargets
+	gQcomTokenSpaceGuid.PcdPablForceNoAvbMode
 
 [Depex]
 	TRUE

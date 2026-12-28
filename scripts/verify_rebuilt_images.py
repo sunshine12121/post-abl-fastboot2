@@ -786,6 +786,16 @@ def verify_universal_core(
         "同意条款并继续 (请等待 %u 秒)".encode("utf-8") + b"\x00",
     ]
     supports_no_avb = bool(cfg["oem_profile"].get("supports_no_avb", True))
+    # Device-forced NO_AVB mode (PcdPablForceNoAvbMode|TRUE): with LTO the
+    # constant-folded Is_VERIFIED_BOOT_2() makes the whole AVB2 passthrough
+    # path unreachable, so the linker GC drops its debug strings. Skip those
+    # assertions and require the live NO_AVB strings instead.
+    force_noavb = bool(cfg["oem_profile"].get("force_noavb", False))
+    if force_noavb:
+        core_ll_strings = [
+            s for s in core_ll_strings
+            if s != b"AVB2 Passthrough: loaded"
+        ]
     if supports_no_avb:
         core_ll_strings.extend([
             b"[Fastboot] Cleared RPMB rollback indices: 0..31 (no reboot)\n",
@@ -821,6 +831,18 @@ def verify_universal_core(
             b"pabl-init: bound /vendor/etc/fstab.qcom",
             b"ShouldStripFirstStageAvb: %s exists but vbmeta_a absent (StockABL NO_AVB)",
         ])
+        if force_noavb:
+            core_ll_strings = [
+                s for s in core_ll_strings
+                if s != b"AVB2 boot blocked: AVB2 Passthrough is OFF"
+            ]
+            for force_noavb_required in (
+                b"ShouldStripFirstStageAvb: PcdPablForceNoAvbMode active",
+                b"NoAVB KeyMint: setting RoT/BootState/VBH",
+            ):
+                assert force_noavb_required in ll_pe, (
+                    f"{img_path.name}: LinuxLoader missing force-NO_AVB string {force_noavb_required!r}"
+                )
     else:
         core_ll_strings.extend([
             b"NO_AVB unsupported on this device\x00",

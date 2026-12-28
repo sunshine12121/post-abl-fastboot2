@@ -2138,6 +2138,17 @@ ShouldStripFirstStageAvb (
     return FALSE;
   }
 
+  /* Device-forced NO_AVB mode: the vbmeta GPT entry may still exist on stock
+   * layouts, but the verified-boot policy must behave as if it were absent so
+   * the GREEN bootconfig injection (verifiedbootstate=green /
+   * vbmeta.device_state=locked) still fires. */
+  if (FixedPcdGetBool (PcdPablForceNoAvbMode)) {
+    DEBUG ((EFI_D_WARN,
+            "ShouldStripFirstStageAvb: PcdPablForceNoAvbMode active, %s ignored\n",
+            VbmetaName));
+    return TRUE;
+  }
+
   if (GetPartitionIndex (VbmetaName) == INVALID_PTN) {
     return TRUE;
   }
