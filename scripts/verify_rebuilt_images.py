@@ -832,9 +832,12 @@ def verify_universal_core(
             b"ShouldStripFirstStageAvb: %s exists but vbmeta_a absent (StockABL NO_AVB)",
         ])
         if force_noavb:
+            force_noavb_dead = (
+                b"AVB2 boot blocked: AVB2 Passthrough is OFF",
+                b"ShouldStripFirstStageAvb: %s exists but vbmeta_a absent (StockABL NO_AVB)",
+            )
             core_ll_strings = [
-                s for s in core_ll_strings
-                if s != b"AVB2 boot blocked: AVB2 Passthrough is OFF"
+                s for s in core_ll_strings if s not in force_noavb_dead
             ]
             for force_noavb_required in (
                 b"ShouldStripFirstStageAvb: PcdPablForceNoAvbMode active",
