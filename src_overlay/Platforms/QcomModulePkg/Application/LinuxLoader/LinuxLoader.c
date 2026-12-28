@@ -504,7 +504,9 @@ LinuxLoaderEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
     DEBUG ((EFI_D_WARN,
             "LinuxLoader: HW WDOG guard disarmed (misc override off)\n"));
   }
-  DisplayBootExecutingOverlay ();
+  if (!FixedPcdGetBool (PcdPablDirectBootOnly)) {
+    DisplayBootExecutingOverlay ();
+  }
   TBan = GetTimerCountms ();
 
   CaptureStockAblHandoff ();
@@ -564,7 +566,13 @@ LinuxLoaderEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
 
   FastbootHotkey = OemPlatformGetFastbootHotkey ();
 
-  if (OneShotAction == POST_ABL_ONESHOT_FASTBOOT_MENU) {
+  if (FixedPcdGetBool (PcdPablDirectBootOnly)) {
+    /* Pure daily-driver boot: every Fastboot-UI entry point (hotkey, one-shot
+     * flag, reset-reason force) is disabled. The UI survives only as the
+     * trailing-boot failure error screen. */
+    BootIntoFastboot = FALSE;
+    KeyPressed = SCAN_NULL;
+  } else if (OneShotAction == POST_ABL_ONESHOT_FASTBOOT_MENU) {
     DEBUG ((EFI_D_WARN,
             "LinuxLoader: Post-ABL Fastboot one-shot flag detected\n"));
     BootIntoFastboot = TRUE;
@@ -610,8 +618,9 @@ LinuxLoaderEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
   case FASTBOOT_MODE:
     /* With a trailing kernel on the active slot the reset reason is not
      * trustworthy (stock ABL consumes the soft-spare); keep direct boot and
-     * let the hotkey / one-shot flag be the only menu entries. */
-    if (!TrailingDirectBoot) {
+     * let the hotkey / one-shot flag be the only menu entries. DirectBootOnly
+     * builds never force the menu. */
+    if (!TrailingDirectBoot && !FixedPcdGetBool (PcdPablDirectBootOnly)) {
       BootIntoFastboot = TRUE;
     }
     break;
@@ -712,7 +721,8 @@ LinuxLoaderEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
           T0, TC - T0, TCfg - TC, TBan - TCfg, TDev - TBan,
           TPtn - TDev, TBrd - TPtn, TPrev - TBrd));
 
-  if (!IsLicenseTermsAccepted () && IsEnableDisplayMenuFlagSupported ()) {
+  if (!IsLicenseTermsAccepted () && IsEnableDisplayMenuFlagSupported () &&
+      !FixedPcdGetBool (PcdPablDirectBootOnly)) {
     DEBUG ((EFI_D_WARN,
             "LinuxLoader: first-boot license terms not yet accepted; showing prompt\n"));
     if (PablGhWdogIsEnabled ()) {

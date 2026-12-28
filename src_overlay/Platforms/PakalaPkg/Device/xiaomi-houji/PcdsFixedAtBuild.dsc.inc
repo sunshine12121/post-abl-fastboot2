@@ -26,6 +26,11 @@
   gAndromedaPkgTokenSpaceGuid.PcdPablEarlyVerboseScreenLog|FALSE
   gQcomTokenSpaceGuid.PcdPablScreenLogForceOff|TRUE
 
+  # Pure system boot: no hotkey / one-shot / reset-reason entry into the
+  # Fastboot UI at all; the UI survives only as the trailing-boot failure
+  # error screen.
+  gQcomTokenSpaceGuid.PcdPablDirectBootOnly|TRUE
+
 [PcdsDynamicDefault.common]
   gEfiMdeModulePkgTokenSpaceGuid.PcdVideoHorizontalResolution|1200
   gEfiMdeModulePkgTokenSpaceGuid.PcdVideoVerticalResolution|2670

@@ -212,3 +212,7 @@
   # ScreenLogDisplay flag (device-scoped clean-boot builds; logfs/MU_RING_LOG
   # archives and SerialPortWriteCritical output are unaffected).
   gQcomTokenSpaceGuid.PcdPablScreenLogForceOff|FALSE|BOOLEAN|0x00015019
+  # Pure daily-driver boot: ignore every Fastboot-UI entry point (hotkey,
+  # one-shot flag, reset-reason force). The Fastboot UI only appears when the
+  # trailing kernel itself fails to load, as the last-resort error screen.
+  gQcomTokenSpaceGuid.PcdPablDirectBootOnly|FALSE|BOOLEAN|0x0001501A
