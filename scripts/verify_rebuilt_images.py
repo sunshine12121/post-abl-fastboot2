@@ -891,6 +891,24 @@ def verify_universal_core(
     if abl_product:
         core_ll_strings.append(b"\x00" + abl_product.encode("ascii") + b"\x00")
 
+    # DirectBootOnly builds (PcdPablDirectBootOnly|TRUE in the device overlay):
+    # the constant-folded entry chain makes the whole one-shot/hotkey else-if
+    # ladder unreachable, so LTO/linker-GC drops its debug strings (same
+    # pattern as the force-noavb filtering above). Skip those assertions.
+    if pcd_inc.is_file():
+        direct_boot_only = bool(re.search(
+            r'PcdPablDirectBootOnly\s*\|\s*TRUE',
+            pcd_inc.read_text(encoding="utf-8", errors="ignore"),
+        ))
+        if direct_boot_only:
+            dbo_dead_strings = (
+                b"LinuxLoader: Post-ABL Fastboot one-shot flag detected",
+                b"LinuxLoader: Post-ABL one-shot target detected (%u)",
+            )
+            core_ll_strings = [
+                s for s in core_ll_strings if s not in dbo_dead_strings
+            ]
+
     for s in core_ll_strings:
         assert s in ll_pe, f"{img_path.name}: LinuxLoader missing Core string {s!r}"
 
