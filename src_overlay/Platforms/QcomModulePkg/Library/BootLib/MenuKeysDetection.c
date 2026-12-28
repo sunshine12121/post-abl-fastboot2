@@ -145,7 +145,11 @@ ApplyScreenLogDisplaySetting (
   IN BOOLEAN Enabled
   )
 {
-  BOOLEAN Effective = Enabled && !mScreenLogTempSuppressed;
+  /* Device-scoped clean-boot builds force the on-screen log off no matter
+   * what misc says (logfs/MU_RING_LOG archives still capture everything). */
+  BOOLEAN Effective = Enabled &&
+                      !FixedPcdGetBool (PcdPablScreenLogForceOff) &&
+                      !mScreenLogTempSuppressed;
   if (Effective) {
     BackUpBootLogoBltBuffer ();
   }

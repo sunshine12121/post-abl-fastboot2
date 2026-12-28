@@ -21,10 +21,10 @@
   # from an ORANGE/AVB2 credential to GREEN.
   gQcomTokenSpaceGuid.PcdPablForceNoAvbMode|TRUE
 
-  # houji bring-up: early verbose screen log — cyan bar from ArmPlatformLib init
-  # plus PrePi DEBUG lines drawn on screen so boot death points are visible
-  # without logfs/fetch support (stock Xiaomi fastboot lacks `fastboot fetch`)
-  gAndromedaPkgTokenSpaceGuid.PcdPablEarlyVerboseScreenLog|TRUE
+  # houji daily-driver: clean boot — no early color bar, no on-screen debug
+  # logs (MU_RING_LOG/logfs archives keep working; critical errors still paint)
+  gAndromedaPkgTokenSpaceGuid.PcdPablEarlyVerboseScreenLog|FALSE
+  gQcomTokenSpaceGuid.PcdPablScreenLogForceOff|TRUE
 
 [PcdsDynamicDefault.common]
   gEfiMdeModulePkgTokenSpaceGuid.PcdVideoHorizontalResolution|1200

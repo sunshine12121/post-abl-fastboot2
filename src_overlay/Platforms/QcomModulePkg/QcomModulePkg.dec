@@ -208,3 +208,7 @@
   # credential + Unlocked=0) without GPT surgery. Keep FALSE unless the device
   # profile explicitly opts in.
   gQcomTokenSpaceGuid.PcdPablForceNoAvbMode|FALSE|BOOLEAN|0x00015018
+  # Force the LinuxLoader-stage on-screen log off regardless of the misc
+  # ScreenLogDisplay flag (device-scoped clean-boot builds; logfs/MU_RING_LOG
+  # archives and SerialPortWriteCritical output are unaffected).
+  gQcomTokenSpaceGuid.PcdPablScreenLogForceOff|FALSE|BOOLEAN|0x00015019
