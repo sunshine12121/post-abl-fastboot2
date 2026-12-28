@@ -15,6 +15,12 @@
   gAndromedaPkgTokenSpaceGuid.PcdABLProduct|"houji"
   gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogGuard|TRUE
 
+  # houji daily-driver: force NO_AVB verified-boot mode (vbmeta_a GPT entry is
+  # ignored) so the trailing kernel boots with a GREEN KeyMint credential and
+  # Unlocked=0 (locked-state spoof). Requires data wipe when first switching
+  # from an ORANGE/AVB2 credential to GREEN.
+  gQcomTokenSpaceGuid.PcdPablForceNoAvbMode|TRUE
+
   # houji bring-up: early verbose screen log — cyan bar from ArmPlatformLib init
   # plus PrePi DEBUG lines drawn on screen so boot death points are visible
   # without logfs/fetch support (stock Xiaomi fastboot lacks `fastboot fetch`)

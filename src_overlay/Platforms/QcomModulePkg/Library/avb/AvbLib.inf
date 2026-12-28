@@ -109,6 +109,7 @@
 	gQcomTokenSpaceGuid.EnableMdtpSupport
 	gQcomTokenSpaceGuid.AllowEio
 	gQcomTokenSpaceGuid.PcdPablNoAvbSupported
+	gQcomTokenSpaceGuid.PcdPablForceNoAvbMode
 
 [Depex]
 	TRUE
