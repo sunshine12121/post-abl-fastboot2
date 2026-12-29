@@ -375,20 +375,12 @@ FormatFastbootBatteryInfo (OUT CHAR8 *Msg,
   Status = gBS->LocateProtocol (&gChargerExProtocolGuid, NULL,
                                 (VOID **)&ChgDetectProtocol);
   if (EFI_ERROR (Status) || (ChgDetectProtocol == NULL)) {
-    DEBUG ((EFI_D_ERROR, "BATTDBG: Locate ChargerEx failed status=%r\n", Status));
     return;
   }
-  DEBUG ((EFI_D_ERROR, "BATTDBG: ChargerEx found rev=0x%x\n",
-          (UINT32)ChgDetectProtocol->Revision));
 
   if (ChgDetectProtocol->Revision >= CHARGER_EX_REVISION) {
     Status = ChgDetectProtocol->IsPowerOk (
         EFI_CHARGER_EX_POWER_FLASH_BATTERY_VOLTAGE_TYPE, &FlashInfo);
-    DEBUG ((EFI_D_ERROR,
-            "BATTDBG: IsPowerOk status=%r canFlash=%u curr=%u req=%u\n",
-            Status, (UINT32)FlashInfo.bCanFlash,
-            (UINT32)FlashInfo.BattCurrVoltage,
-            (UINT32)FlashInfo.BattRequiredVoltage));
     if (!EFI_ERROR (Status)) {
       BOOLEAN IsOk = FlashInfo.bCanFlash &&
                      (FlashInfo.BattCurrVoltage >= FlashInfo.BattRequiredVoltage);
@@ -404,8 +396,6 @@ FormatFastbootBatteryInfo (OUT CHAR8 *Msg,
   }
 
   Status = ChgDetectProtocol->GetBatteryVoltage (&BattVoltage);
-  DEBUG ((EFI_D_ERROR, "BATTDBG: GetBatteryVoltage status=%r mv=%u\n",
-          Status, (UINT32)BattVoltage));
   if (!EFI_ERROR (Status)) {
     AsciiSPrint (Msg, MsgSize, PablStr (STR_BATT_MV_FMT), BattVoltage);
     *FgColor = BGR_WHITE;
