@@ -84,7 +84,6 @@
 #include <Library/PablI18n.h>
 #include <Library/Recovery.h>
 #include <Library/ShutdownServices.h>
-#include <Library/TrailingBoot.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UnlockMenu.h>
 #include <Library/BootLinux.h>
@@ -145,11 +144,7 @@ ApplyScreenLogDisplaySetting (
   IN BOOLEAN Enabled
   )
 {
-  /* Device-scoped clean-boot builds force the on-screen log off no matter
-   * what misc says (logfs/MU_RING_LOG archives still capture everything). */
-  BOOLEAN Effective = Enabled &&
-                      !FixedPcdGetBool (PcdPablScreenLogForceOff) &&
-                      !mScreenLogTempSuppressed;
+  BOOLEAN Effective = Enabled && !mScreenLogTempSuppressed;
   if (Effective) {
     BackUpBootLogoBltBuffer ();
   }
@@ -216,28 +211,6 @@ LocateMiscPartitionBlkIo (
 
   *OutBlkIo = HandleInfoList[0].BlkIo;
   return EFI_SUCCESS;
-}
-
-/* Fresh-install helper: when the misc cfg block has never been written, pick a
- * sensible default primary-boot target based on whether any boot slot already
- * carries a valid trailing-kernel payload (PABL composite images ship one).
- * Uses only connected BlockIo handles, so it is safe to call right after
- * ConnectAllBlockDevices(), before EnumeratePartitions(). */
-STATIC BOOLEAN
-FreshInstallHasTrailingBootPayload (VOID)
-{
-  PABL_TRAILING_BOOT_META Meta;
-
-  if (!EFI_ERROR (ReadTrailingBootMeta ((CONST CHAR16 *)L"boot_a", &Meta))) {
-    return TRUE;
-  }
-  if (!EFI_ERROR (ReadTrailingBootMeta ((CONST CHAR16 *)L"boot_b", &Meta))) {
-    return TRUE;
-  }
-  if (!EFI_ERROR (ReadTrailingBootMeta ((CONST CHAR16 *)L"boot", &Meta))) {
-    return TRUE;
-  }
-  return FALSE;
 }
 
 STATIC EFI_STATUS
@@ -543,9 +516,7 @@ ConsumePostAblOneShotAndInitCfg (
                                &NoAvbOrangeMode,
                                &LicenseTermsAccepted);
   if (EFI_ERROR (Status)) {
-    mPrimaryBootTargetCached = FreshInstallHasTrailingBootPayload ()
-                                   ? POST_ABL_PRIMARY_BOOT_ANDROID
-                                   : POST_ABL_PRIMARY_BOOT_FASTBOOT;
+    mPrimaryBootTargetCached = POST_ABL_PRIMARY_BOOT_FASTBOOT;
     mScreenLogDisplayCached = TRUE;
     mRecordEarlyKlogCached = FALSE;
     mUiLanguageCached = PABL_UI_LANG_EN;
@@ -627,9 +598,7 @@ EnsurePostAblMiscCfgLoaded (VOID)
       mNoAvbOrangeModeCached = NoAvbOrangeMode;
       mLicenseTermsAcceptedCached = LicenseTermsAccepted;
     } else {
-      mPrimaryBootTargetCached = FreshInstallHasTrailingBootPayload ()
-                                     ? POST_ABL_PRIMARY_BOOT_ANDROID
-                                     : POST_ABL_PRIMARY_BOOT_FASTBOOT;
+      mPrimaryBootTargetCached = POST_ABL_PRIMARY_BOOT_FASTBOOT;
       mScreenLogDisplayCached = TRUE;
       mRecordEarlyKlogCached = FALSE;
       mUiLanguageCached = PABL_UI_LANG_EN;

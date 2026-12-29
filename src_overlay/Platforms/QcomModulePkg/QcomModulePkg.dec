@@ -203,16 +203,3 @@
   gQcomTokenSpaceGuid.PcdPablNoAvbSupported|TRUE|BOOLEAN|0x00015015
   gQcomTokenSpaceGuid.PcdPablSuperRequiredPartitions|"odm,product,system,system_ext,system_dlkm,vendor,vendor_dlkm"|VOID*|0x00015016
   gQcomTokenSpaceGuid.PcdPablDeclinedRestoreTargets|"raw_boot,abl,xbl,partition:4"|VOID*|0x00015017
-  # Force NO_AVB verified-boot mode even when a vbmeta_a/vbmeta GPT entry exists.
-  # Device-specific escape hatch for NO_AVB daily-driver builds (GREEN KeyMint
-  # credential + Unlocked=0) without GPT surgery. Keep FALSE unless the device
-  # profile explicitly opts in.
-  gQcomTokenSpaceGuid.PcdPablForceNoAvbMode|FALSE|BOOLEAN|0x00015018
-  # Force the LinuxLoader-stage on-screen log off regardless of the misc
-  # ScreenLogDisplay flag (device-scoped clean-boot builds; logfs/MU_RING_LOG
-  # archives and SerialPortWriteCritical output are unaffected).
-  gQcomTokenSpaceGuid.PcdPablScreenLogForceOff|FALSE|BOOLEAN|0x00015019
-  # Pure daily-driver boot: ignore every Fastboot-UI entry point (hotkey,
-  # one-shot flag, reset-reason force). The Fastboot UI only appears when the
-  # trailing kernel itself fails to load, as the last-resort error screen.
-  gQcomTokenSpaceGuid.PcdPablDirectBootOnly|FALSE|BOOLEAN|0x0001501A

@@ -33,19 +33,36 @@ _start:
 
 .org 0x40
 stage1:
-    /* Daily-driver build: bring-up paint disabled, keep the stock ABL splash
-     * untouched for a clean boot. Re-enable the three paint calls below to
-     * restore the WHITE/GREEN/RED milestone indicator. */
+    /* paint WHITE over [0xFC400000, 0xFF000000) */
+    movz    x2, #0xFC40, lsl #16
+    movz    x3, #0xFF00, lsl #16
+    movz    x10, #0xFFFF
+    movk    x10, #0xFFFF, lsl #16
+    bl      paint
 
     /* copy UEFI_SIZE bytes: [fd_data] -> UEFI_BASE */
-    movz     x5, #0xFF40, lsl #16
-    movz     x6, #0x0040, lsl #16
+    movz    x5, #0xFF40, lsl #16
+    movz    x6, #0x0040, lsl #16
     mov     x4, x1
 copy_loop:
     ldp     x2, x3, [x4], #16
     stp     x2, x3, [x5], #16
     subs    x6, x6, #16
     b.ne    copy_loop
+
+    /* paint GREEN */
+    movz    x2, #0xFC40, lsl #16
+    movz    x3, #0xFF00, lsl #16
+    movz    x10, #0xFF00
+    movk    x10, #0xFF00, lsl #16
+    bl      paint
+
+    /* paint RED (jumping into UEFI now) */
+    movz    x2, #0xFC40, lsl #16
+    movz    x3, #0xFF00, lsl #16
+    movz    x10, #0x0000
+    movk    x10, #0xFFFF, lsl #16
+    bl      paint
 
     movz    x5, #0xFF40, lsl #16
     br      x5

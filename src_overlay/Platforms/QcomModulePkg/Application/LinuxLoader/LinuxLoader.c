@@ -457,8 +457,6 @@ LinuxLoaderEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
   CHAR8 SilentBootMode = NON_SILENT_MODE;
   /* MultiSlot Boot */
   BOOLEAN MultiSlotBoot = FALSE;
-  /* Trailing-kernel direct boot (composite image flashed) */
-  BOOLEAN TrailingDirectBoot = FALSE;
 
   UINT64 T0, TC, TCfg, TBan, TDev, TPtn, TBrd, TPrev;
 
@@ -504,9 +502,7 @@ LinuxLoaderEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
     DEBUG ((EFI_D_WARN,
             "LinuxLoader: HW WDOG guard disarmed (misc override off)\n"));
   }
-  if (!FixedPcdGetBool (PcdPablDirectBootOnly)) {
-    DisplayBootExecutingOverlay ();
-  }
+  DisplayBootExecutingOverlay ();
   TBan = GetTimerCountms ();
 
   CaptureStockAblHandoff ();
@@ -544,35 +540,9 @@ LinuxLoaderEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
   }
   TPtn = GetTimerCountms ();
 
-  /* Trailing-kernel direct boot: when the active boot slot carries a valid
-   * trailing payload (PABL composite image), boot Android unconditionally and
-   * treat the Fastboot UI as a failure-fallback only (explicit hotkey /
-   * one-shot / trailing-boot failure). This intentionally overrides both the
-   * misc primary-boot target and the reset reason (stock ABL consumes the
-   * PMIC soft-spare, making the reported reason unreliable). */
-  {
-    CHAR16 TbBootPart[MAX_GPT_NAME_SIZE];
-    PABL_TRAILING_BOOT_META TbMetaBuf;
-
-    TbBootPart[0] = L'\0';
-    if (!EFI_ERROR (ResolveBootPartitionForSlot (NULL, TbBootPart,
-                                                 ARRAY_SIZE (TbBootPart))) &&
-        !EFI_ERROR (ReadTrailingBootMeta (TbBootPart, &TbMetaBuf))) {
-      TrailingDirectBoot = TRUE;
-    }
-    DEBUG ((EFI_D_ERROR, "TrailingDirectBoot=%u part=%s\n",
-            (UINT32)TrailingDirectBoot, TbBootPart));
-  }
-
   FastbootHotkey = OemPlatformGetFastbootHotkey ();
 
-  if (FixedPcdGetBool (PcdPablDirectBootOnly)) {
-    /* Pure daily-driver boot: every Fastboot-UI entry point (hotkey, one-shot
-     * flag, reset-reason force) is disabled. The UI survives only as the
-     * trailing-boot failure error screen. */
-    BootIntoFastboot = FALSE;
-    KeyPressed = SCAN_NULL;
-  } else if (OneShotAction == POST_ABL_ONESHOT_FASTBOOT_MENU) {
+  if (OneShotAction == POST_ABL_ONESHOT_FASTBOOT_MENU) {
     DEBUG ((EFI_D_WARN,
             "LinuxLoader: Post-ABL Fastboot one-shot flag detected\n"));
     BootIntoFastboot = TRUE;
@@ -581,15 +551,6 @@ LinuxLoaderEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
     DEBUG ((EFI_D_WARN,
             "LinuxLoader: Post-ABL one-shot target detected (%u)\n",
             OneShotAction));
-    Status = GetKeyPress (&KeyPressed);
-    if (Status == EFI_SUCCESS && KeyPressed == FastbootHotkey) {
-      BootIntoFastboot = TRUE;
-    } else {
-      BootIntoFastboot = FALSE;
-    }
-  } else if (TrailingDirectBoot) {
-    DEBUG ((EFI_D_ERROR,
-            "LinuxLoader: trailing kernel on active slot; direct boot\n"));
     Status = GetKeyPress (&KeyPressed);
     if (Status == EFI_SUCCESS && KeyPressed == FastbootHotkey) {
       BootIntoFastboot = TRUE;
@@ -616,13 +577,7 @@ LinuxLoaderEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
 
   switch (BootReason) {
   case FASTBOOT_MODE:
-    /* With a trailing kernel on the active slot the reset reason is not
-     * trustworthy (stock ABL consumes the soft-spare); keep direct boot and
-     * let the hotkey / one-shot flag be the only menu entries. DirectBootOnly
-     * builds never force the menu. */
-    if (!TrailingDirectBoot && !FixedPcdGetBool (PcdPablDirectBootOnly)) {
-      BootIntoFastboot = TRUE;
-    }
+    BootIntoFastboot = TRUE;
     break;
   case RECOVERY_MODE:
     BootIntoRecovery = TRUE;
@@ -721,8 +676,7 @@ LinuxLoaderEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
           T0, TC - T0, TCfg - TC, TBan - TCfg, TDev - TBan,
           TPtn - TDev, TBrd - TPtn, TPrev - TBrd));
 
-  if (!IsLicenseTermsAccepted () && IsEnableDisplayMenuFlagSupported () &&
-      !FixedPcdGetBool (PcdPablDirectBootOnly)) {
+  if (!IsLicenseTermsAccepted () && IsEnableDisplayMenuFlagSupported ()) {
     DEBUG ((EFI_D_WARN,
             "LinuxLoader: first-boot license terms not yet accepted; showing prompt\n"));
     if (PablGhWdogIsEnabled ()) {
@@ -757,11 +711,6 @@ LinuxLoaderEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
       Status = BootFromTrailingKernel (TRUE, SilentBootMode, BootReasonAlarm);
       DEBUG ((EFI_D_ERROR,
               "Recovery BootFromTrailingKernel returned: %r, entering Fastboot...\n",
-              Status));
-    } else if (TrailingDirectBoot) {
-      Status = BootFromTrailingKernel (FALSE, SilentBootMode, BootReasonAlarm);
-      DEBUG ((EFI_D_ERROR,
-              "Direct BootFromTrailingKernel returned: %r, entering Fastboot...\n",
               Status));
     } else if (GetPrimaryBootTarget () == POST_ABL_PRIMARY_BOOT_ESP) {
       Status = BootFromEsp (ImageHandle);

@@ -102,14 +102,6 @@ BOOLEAN Is_VERIFIED_BOOT_2 (VOID)
   UINT32 PtnCount = 0;
   INT32 PtnIdx;
   INT32 PtnIdx_a;
-
-  /* Device-forced NO_AVB mode: ignore vbmeta GPT entries entirely so the
-   * trailing kernel boots through the NO_AVB (GREEN KeyMint) path even on
-   * stock partition layouts that still carry vbmeta_a. */
-  if (FixedPcdGetBool (PcdPablForceNoAvbMode)) {
-    return FALSE;
-  }
-
   GetPartitionCount (&PtnCount);
   PtnIdx_a = GetPartitionIndex ((CHAR16 *)L"vbmeta_a");
 

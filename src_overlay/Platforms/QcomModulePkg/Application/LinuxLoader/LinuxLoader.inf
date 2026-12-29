@@ -182,7 +182,6 @@
 	gQcomTokenSpaceGuid.EnableMdtpSupport
 	gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogTimeoutMs
 	gQcomTokenSpaceGuid.PcdPablNoAvbSupported
-	gQcomTokenSpaceGuid.PcdPablDirectBootOnly
 
 [Depex]
 	TRUE
