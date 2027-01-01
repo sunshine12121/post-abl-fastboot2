@@ -365,9 +365,10 @@ def verify_universal_core(
     assert b"Scheduler Protocol Address not found (variant 1)" not in pei_pe, (
         f"{img_path.name}: PeiUniCore still contains upstream broken SecProtocolFinderLib"
     )
-    assert b"Display Reserved" in pei_pe and b"Project Mu on Surface Duo" in pei_pe, (
-        f"{img_path.name}: PeiUniCore missing FrameBufferSerialPortLib (USE_SCREEN_FOR_SERIAL_OUTPUT=1)"
-    )
+    if vcfg.get("screen_serial_enabled", True):
+        assert b"Display Reserved" in pei_pe and b"Project Mu on Surface Duo" in pei_pe, (
+            f"{img_path.name}: PeiUniCore missing FrameBufferSerialPortLib (USE_SCREEN_FOR_SERIAL_OUTPUT=1)"
+        )
     for req_label in (b"UEFI Stack\x00", b"DXE Heap\x00", b"UEFI FD\x00", b"Display Reserved\x00"):
         assert req_label in pei_pe, (
             f"{img_path.name}: PeiUniCore missing mandatory PrePi memory map label {req_label!r}"
@@ -385,9 +386,10 @@ def verify_universal_core(
     assert abl_hob_guid_bytes in pei_pe, (
         f"{img_path.name}: PeiUniCore missing gPablAblFdtHobGuid"
     )
-    assert has_le_u32(pei_pe, 0x444C534D) or has_arm64_movz_imm16(pei_pe, 0x534D), (
-        f"{img_path.name}: PeiUniCore missing LIVE_RING seal magic 'MSLD'"
-    )
+    if vcfg.get("screen_serial_enabled", True):
+        assert has_le_u32(pei_pe, 0x444C534D) or has_arm64_movz_imm16(pei_pe, 0x534D), (
+            f"{img_path.name}: PeiUniCore missing LIVE_RING seal magic 'MSLD'"
+        )
 
     assert b"Skipping low RAM entry" in ram_pe, (
         f"{img_path.name}: RamPartitionDxe missing underflow fix"

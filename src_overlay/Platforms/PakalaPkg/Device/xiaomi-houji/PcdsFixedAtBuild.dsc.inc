@@ -18,7 +18,7 @@
   # houji bring-up: early verbose screen log — cyan bar from ArmPlatformLib init
   # plus PrePi DEBUG lines drawn on screen so boot death points are visible
   # without logfs/fetch support (stock Xiaomi fastboot lacks `fastboot fetch`)
-  gAndromedaPkgTokenSpaceGuid.PcdPablEarlyVerboseScreenLog|TRUE
+  gAndromedaPkgTokenSpaceGuid.PcdPablEarlyVerboseScreenLog|FALSE
 
 [PcdsDynamicDefault.common]
   gEfiMdeModulePkgTokenSpaceGuid.PcdVideoHorizontalResolution|1200

@@ -475,7 +475,8 @@
     "dload_cookie_addr": "0x01FD9000",
     "check_bds_linuxloader_only": true,
     "check_sec_finder_unit": false,
-    "check_gpt4_templates": false
+    "check_gpt4_templates": false,
+    "screen_serial_enabled": false
   },
   "release": {
     "include_gpt_tool": false,
