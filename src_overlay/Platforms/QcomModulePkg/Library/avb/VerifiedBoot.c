@@ -1074,6 +1074,111 @@ ResolveNoAvbOemPublicKey (
   return Status;
 }
 
+/* Read the stock vbmeta os_version / security_patch properties from the on-disk
+ * vbmeta partitions.  These are per-device constants: unlike the AVB footer of
+ * whichever image happens to be booted (TWRP etc.), they never roll back. */
+STATIC EFI_STATUS
+ReadStockVbmetaOsVerAndSpl (
+  OUT UINT32 *OutOsVer,
+  OUT UINT32 *OutSpl
+  )
+{
+  STATIC CONST CHAR16 * CONST CandidatesSlotA[] = {
+    L"vbmeta_a",
+    L"vbmeta_b",
+    L"vbmeta_system_a",
+    L"vbmeta_system_b",
+    L"vbmeta",
+    L"vbmeta_system",
+  };
+  STATIC CONST CHAR16 * CONST CandidatesSlotB[] = {
+    L"vbmeta_b",
+    L"vbmeta_a",
+    L"vbmeta_system_b",
+    L"vbmeta_system_a",
+    L"vbmeta",
+    L"vbmeta_system",
+  };
+  STATIC CONST CHAR16 * CONST CandidatesSingle[] = {
+    L"vbmeta",
+    L"vbmeta_system",
+    L"vbmeta_a",
+    L"vbmeta_b",
+    L"vbmeta_system_a",
+    L"vbmeta_system_b",
+  };
+  CONST CHAR16 * CONST *Candidates = CandidatesSingle;
+  UINTN        CandidateCount = ARRAY_SIZE (CandidatesSingle);
+  Slot         CurSlot = GetCurrentSlotSuffix ();
+  UINT8        *Buf;
+  UINTN        Idx;
+  EFI_STATUS   Status = EFI_NOT_FOUND;
+
+  if ((OutOsVer == NULL) || (OutSpl == NULL)) {
+    return EFI_INVALID_PARAMETER;
+  }
+  *OutOsVer = 0;
+  *OutSpl = 0;
+
+  if (StrCmp (CurSlot.Suffix, L"_a") == 0) {
+    Candidates = CandidatesSlotA;
+    CandidateCount = ARRAY_SIZE (CandidatesSlotA);
+  } else if (StrCmp (CurSlot.Suffix, L"_b") == 0) {
+    Candidates = CandidatesSlotB;
+    CandidateCount = ARRAY_SIZE (CandidatesSlotB);
+  }
+
+  Buf = AllocateZeroPool (NO_AVB_VBMETA_READ_SIZE);
+  if (Buf == NULL) {
+    return EFI_OUT_OF_RESOURCES;
+  }
+
+  for (Idx = 0; Idx < CandidateCount; Idx++) {
+    UINT32      ReadBytes = 0;
+    UINT32      OsVer = 0;
+    UINT32      Spl = 0;
+    CONST CHAR8 *PropVal = NULL;
+    size_t      PropSize = 0;
+
+    if (EFI_ERROR (ReadPartitionRangeSafe (Candidates[Idx], 0,
+                                           NO_AVB_VBMETA_READ_SIZE,
+                                           Buf, &ReadBytes))) {
+      continue;
+    }
+    if ((ReadBytes < 256U) || (CompareMem (Buf, "AVB0", 4) != 0)) {
+      continue;
+    }
+
+    PropVal = avb_property_lookup ((CONST uint8_t *)Buf,
+                                   (size_t)ReadBytes,
+                                   "com.android.build.boot.os_version",
+                                   0,
+                                   &PropSize);
+    if ((PropVal != NULL) && (PropSize > 0)) {
+      OsVer = ParseFooterOsVersion (PropVal, PropSize);
+    }
+
+    PropVal = avb_property_lookup ((CONST uint8_t *)Buf,
+                                   (size_t)ReadBytes,
+                                   "com.android.build.boot.security_patch",
+                                   0,
+                                   &PropSize);
+    if ((PropVal != NULL) && (PropSize > 0)) {
+      Spl = ParseFooterSecPatch (PropVal, PropSize);
+    }
+
+    if ((OsVer != 0) || (Spl != 0)) {
+      *OutOsVer = OsVer;
+      *OutSpl = Spl;
+      Status = EFI_SUCCESS;
+      break;
+    }
+  }
+
+  FreePool (Buf);
+  return Status;
+}
+
 STATIC VOID
 ComputePublicKeyAndRotSha256 (
   IN  CONST UINT8 *PkPtr,
@@ -1654,6 +1759,32 @@ ProvisionKeyMintForNoAvb (BootInfo *Info, VOID *OrigBootBuf, UINTN OrigBootSize)
                           UseRealOrange ? FALSE : BootPkMatchesOem,
                           FtrOsVer, FtrSpl, HdrOsVer, HdrSpl,
                           &Data.SystemVersion, &Data.SystemSecurityLevel);
+
+  /* Third-party recovery images (TWRP etc.) carry their own older AVB footer
+   * SPL, and booting them fed that to keymint - rolling the OS patch level
+   * back versus the Android session (stock boot footer).  HyperOS then
+   * demands a data wipe on the next normal boot.  The stock vbmeta partition
+   * properties are per-device constants independent of the booted image:
+   * always present them to keymint in NO_AVB green mode. */
+  if (!UseRealOrange) {
+    UINT32 StockOsVer = 0;
+    UINT32 StockSpl = 0;
+
+    if (!EFI_ERROR (ReadStockVbmetaOsVerAndSpl (&StockOsVer, &StockSpl))) {
+      if ((StockOsVer != 0) && (Data.SystemVersion != StockOsVer)) {
+        DEBUG ((EFI_D_ERROR,
+                "NoAVB KeyMint: normalize OsVer 0x%x -> stock 0x%x\n",
+                Data.SystemVersion, StockOsVer));
+        Data.SystemVersion = StockOsVer;
+      }
+      if ((StockSpl != 0) && (Data.SystemSecurityLevel != StockSpl)) {
+        DEBUG ((EFI_D_ERROR,
+                "NoAVB KeyMint: normalize SPL 0x%x -> stock 0x%x\n",
+                Data.SystemSecurityLevel, StockSpl));
+        Data.SystemSecurityLevel = StockSpl;
+      }
+    }
+  }
 
   if (!HaveVbh && Info->Images[0].ImageBuffer != NULL && Info->Images[0].ImageSize > 0) {
     UINTN HashLen = (Info->Images[0].ImageSize < 4096U)
